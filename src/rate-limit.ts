@@ -5,6 +5,8 @@
  * nothing is limited without one.
  */
 
+import { basePath, stripBase, withoutBase } from "./base-path.js";
+
 export const RATE_LIMIT_BINDING = "REDEEMID_RATE_LIMIT";
 
 /** The shape of a Workers Rate Limiting binding. */
@@ -35,12 +37,12 @@ function backTo(url: URL, request: Request): string {
 	if (referer) {
 		try {
 			const r = new URL(referer);
-			if (r.origin === url.origin && !r.pathname.startsWith("/_emdash")) return `${r.pathname}${r.search}`;
+			if (r.origin === url.origin && !stripBase(r.pathname).startsWith("/_emdash")) return `${r.pathname}${r.search}`;
 		} catch {
 			// ignore
 		}
 	}
-	return "/";
+	return `${basePath()}/`;
 }
 
 /**
@@ -49,7 +51,7 @@ function backTo(url: URL, request: Request): string {
  */
 export async function rateLimited(limiter: RateLimiter | undefined, request: Request): Promise<Response | null> {
 	if (!limiter || typeof limiter.limit !== "function") return null;
-	const url = new URL(request.url);
+	const url = withoutBase(new URL(request.url));
 	const action = limitedAction(request.method, url.pathname);
 	if (!action) return null;
 	const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";

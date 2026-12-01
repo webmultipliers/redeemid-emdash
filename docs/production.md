@@ -31,6 +31,15 @@ Both caching helpers add the tag `redeemid` (`CACHE_TAG`). Saving on the Access 
 
 A cached page is the same for everyone, signed-in members included, since nothing runs on a hit. Keep member-aware parts of cached pages, such as the header's Account link or a cart count, in the browser with [`window.redeemid`](developer-api.md), or leave those pages out of the cache.
 
+On Cloudflare Workers, make `src/worker.ts` export EmDash 1.7's `EmDashWorker` as the default, so the purges EmDash runs from Cron Triggers (scheduled publishing, plugin cron jobs) reach the route cache:
+
+```ts
+export { EmDashRoom, EmDashRoomSite, PluginBridge } from "@emdash-cms/cloudflare/worker";
+export { EmDashWorker as default } from "@emdash-cms/cloudflare/worker";
+```
+
+A site with its own `fetch` or `scheduled` code extends `EmDashWorker` and calls `super.fetch()` or `super.scheduled()`. With the older object export, a post scheduled to publish goes live but cached lists can keep showing the old copy until `maxAge`.
+
 Connection → Status lists templates that call `Astro.cache.set()` on pages of a gated collection.
 
 ## Rate limits

@@ -115,3 +115,24 @@ describe("media and the route cache", () => {
 		expect(calls.at(-1)).toEqual({ maxAge: 31_536_000, tags: ["emdash:media:abc.png"] });
 	});
 });
+
+describe("under Astro's base", () => {
+	it("refuses members EmDash's API with and without the base", async () => {
+		vi.stubEnv("BASE_URL", "/blog/");
+		try {
+			const { onRequest } = await import("../src/guard.js");
+			for (const path of ["/blog/_emdash/api/content/posts", "/_emdash/api/content/posts", "/bl%6Fg/_emdash/api/content/posts"]) {
+				const context = {
+					url: new URL(`https://site.test${path}`),
+					locals: { user: { id: "u1", role: 10 }, emdash: { config: {} } },
+					session: { get: async () => undefined, set() {} },
+					cache: { set() {} },
+				};
+				const res = await (onRequest as unknown as (c: unknown, n: () => Promise<Response>) => Promise<Response>)(context, async () => new Response("body"));
+				expect(res.status, path).toBe(403);
+			}
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+});

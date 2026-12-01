@@ -6,6 +6,13 @@ RedeemID is pre-1.0, so any 0.0.x release can change things. Lines marked **Upgr
 
 ## Unreleased
 
+## 0.0.42 (2026-12-01)
+
+- **Security:** on a site with Astro's `base` (say `/blog`), the guard now checks paths with the base taken off. EmDash 1.7 serves its admin and API under the base, and before this a signed-in member could reach EmDash's content API at `/blog/_emdash/api/content`, and protected files at `/blog/_emdash/api/media/file/`, without RedeemID's checks. Sites at the root weren't affected. Rate limits match under a base too.
+- **Upgrade:** RedeemID now needs EmDash 1.7 or later (`emdash` and `@emdash-cms/blocks` `>=1.7.0`; `@cloudflare/kumo` stays 2.19.0). Update `emdash`, `@emdash-cms/cloudflare` (on Workers) and `@redeemid/emdash` together. EmDash 1.7 gives every sign-in a new session and ties social sign-ins to the browser that started them; RedeemID's Shopify sign-in already started a new session.
+- On Workers with the route cache, export `EmDashWorker` from `src/worker.ts` (see [Production](docs/production.md)) so scheduled publishing purges cached pages.
+- EmDash 1.7's editorial comments (staff threads on an entry) stay staff-only: members are refused their API and the visual-editing comments page like the rest of `/_emdash`.
+
 ## 0.0.41 (2026-11-24)
 
 - **Security:** on sites with several locales, access now follows translations. An entry's Access panel rule is saved for every translation of the entry, and a translation made later takes it. A term rule covers the term's translations too, so a French post in "Enquêtes" is locked like an English one in "Investigations". Before, a translation with its own id or term slug was open. If your site uses EmDash translations, update, then open each entry with its own rule and press **Save access** once so its existing translations get the rule.

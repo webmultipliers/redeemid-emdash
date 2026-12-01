@@ -28,6 +28,7 @@ import { holdsItem, ITEM_BLOCK, PAYWALL_BLOCK, sections, soldItem } from "./bloc
 import type { FileRule, RedeemIDConfig } from "./config.js";
 import { featuresFor } from "./features.js";
 import { text } from "./text.js";
+import { stripBase } from "./base-path.js";
 
 export const FILE_PATH = "/_emdash/api/media/file/";
 const SUBSCRIBER = 10;
@@ -204,7 +205,7 @@ export function keysFromUrl(url: URL): string[] | null {
 		let candidate = href;
 		for (let layer = 0; layer < 4; layer++) {
 			try {
-				const keys = keysFromPath(new URL(candidate, url.origin).pathname);
+				const keys = keysFromPath(stripBase(new URL(candidate, url.origin).pathname));
 				if (keys) out.push(...keys);
 			} catch {
 				// Not a URL: nothing to check.

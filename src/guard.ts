@@ -33,6 +33,7 @@ import { defineMiddleware } from "astro:middleware";
 
 import { signInUrl } from "./access.js";
 import { arrival } from "./arrivals.js";
+import { basePath, withoutBase } from "./base-path.js";
 import { readCart } from "./cart.js";
 import { keysFromUrl, pathAccess, purgeProtectedFiles, refusal } from "./files.js";
 import { keptOut, noRouteCache, purgeRouteCache } from "./route-cache.js";
@@ -124,7 +125,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
 });
 
 async function guard(context: Context, next: Next): Promise<Response> {
-	const { locals, url } = context;
+	const { locals } = context;
+	// Paths are matched without Astro's base: EmDash 1.7 serves its API under it, and Astro answers both spellings.
+	const url = withoutBase(context.url);
 	const user = (locals as { user?: { role?: number } | null }).user;
 	const config = await siteConfig(locals);
 
@@ -139,10 +142,10 @@ async function guard(context: Context, next: Next): Promise<Response> {
 		} catch (e) {
 			// Fail closed: a file we can't check isn't served.
 			console.error("[redeemid] file check failed:", (e as Error).message);
-			return refusal("denied", signInUrl(url.pathname), config);
+			return refusal("denied", signInUrl(context.url.pathname), config);
 		}
 		if (verdict.protected) {
-			if (!verdict.allowed) return refusal(verdict.reason, signInUrl(url.pathname), config);
+			if (!verdict.allowed) return refusal(verdict.reason, signInUrl(context.url.pathname), config);
 			const res = await next();
 			const out = new Response(res.body, res);
 			out.headers.set("cache-control", "private, no-store");
@@ -194,7 +197,7 @@ async function guard(context: Context, next: Next): Promise<Response> {
 	if (memberMayUse(url.pathname, config?.memberPaths)) return next();
 
 	if (url.pathname.startsWith("/_emdash/admin")) {
-		return new Response(null, { status: 302, headers: { location: "/", "cache-control": "private, no-store" } });
+		return new Response(null, { status: 302, headers: { location: `${basePath()}/`, "cache-control": "private, no-store" } });
 	}
 	return new Response(JSON.stringify({ error: { code: "FORBIDDEN", message: "Members can't use this API." } }), {
 		status: 403,
