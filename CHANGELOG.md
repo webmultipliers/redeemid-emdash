@@ -6,6 +6,12 @@ RedeemID is pre-1.0, so any 0.0.x release can change things. Lines marked **Upgr
 
 ## Unreleased
 
+- Tested on EmDash 1.8 (unit and end-to-end checks pass); nothing to change on your side. RedeemID still needs EmDash 1.7 or later, and `@cloudflare/kumo` stays 2.19.0, the version EmDash 1.8's admin uses.
+- Checked against EmDash 1.8's hook contracts: RedeemID's hooks read no bylines, its product structured data is a valid `page:metadata` contribution, and its `content:beforeSave` returns only field values.
+- EmDash 1.8's search snippets can now come from an entry's body instead of its title. RedeemID's search guard already drops the snippet of any result the reader can't read in full, so locked text stays out of results.
+- EmDash 1.8 names its session cookie `__Host-astro-session` on HTTPS and carries existing sessions over. RedeemID's Shopify sign-in uses Astro's session API, so members stay signed in across the upgrade.
+- Layouts can import `EmDashHead`, `EmDashBodyStart` and `EmDashBodyEnd` from `emdash/ui/hooks` (new in 1.8) to skip the Portable Text stylesheet on pages without rich text. The playground does.
+
 ## 0.0.42 (2026-12-01)
 
 - **Security:** on a site with Astro's `base` (say `/blog`), the guard now checks paths with the base taken off. EmDash 1.7 serves its admin and API under the base, and before this a signed-in member could reach EmDash's content API at `/blog/_emdash/api/content`, and protected files at `/blog/_emdash/api/media/file/`, without RedeemID's checks. Sites at the root weren't affected. Rate limits match under a base too.
